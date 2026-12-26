@@ -41,7 +41,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
  <div class="seg" id="gr" role="group" aria-label="新しく出す字の学年"></div>
  <div class="seg" role="group" aria-label="書きかた"><button id="mf">ゆびで書く</button><button id="mp">紙に書く</button></div>
  <button class="go" id="start" disabled>はじめる</button>
- <div class="row"><button class="lite" id="toexam">テスト！</button><button class="lite" id="rec">かん字のきろく</button></div>
+ <div class="row"><button class="lite" id="toexam">テスト</button><button class="lite" id="tomoshi">もぎテスト</button><button class="lite" id="rec">きろく</button></div>
  <p class="foot" id="sync"></p>
 </section>
 <style>
@@ -100,6 +100,17 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
  <h2>何問やる？</h2><div class="seg" id="nums" role="group" aria-label="問題の数"></div>
  <button class="go push" id="exgo"></button>
 </section>
+<style>
+#moshi{flex:1;display:flex;flex-direction:column;gap:12px}#moshi h2{font-size:21px;line-height:1.25;margin:4px 0 0}.sp{flex:1}#mclock{font-size:22px;font-variant-numeric:tabular-nums}
+.ml{background:var(--paper);color:var(--pk);border-radius:18px;padding:8px 14px}.mg{font-weight:900;padding-top:12px}.mr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #d9e4e6}.mr:last-child{border:0}
+.no{width:26px;flex:none;font-weight:900;color:#5b7480;text-align:right}.mq{flex:1;font-size:20px;line-height:1.5}.mq u{text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--red)}
+.mb{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;vertical-align:bottom;margin:0 3px}.mb small{font-size:13px;color:var(--red);font-weight:900}.mb b{font-size:26px;font-weight:500}.mq b.ma{color:var(--red);font-weight:900;display:inline-block;white-space:nowrap}
+.mt .ms{display:inline-block;width:92px;margin:0 12px 0 0;vertical-align:middle;border-width:2px}.ms .hot{stroke:var(--red);stroke-width:7}
+.mr .y,.mr .n{width:48px;flex:none;background:#e4eef1;font-size:20px}.mr .y[aria-pressed=true]{background:var(--red);color:#fff}.mr .n[aria-pressed=true]{background:var(--pk);color:#fff}
+.big b{font-size:64px;line-height:1}.big{font-size:22px;font-weight:900}.bars{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center}.bars .bar{margin:0}.goal{position:relative}.goal::after{content:"";position:absolute;left:80%;top:0;bottom:0;width:3px;background:var(--paper)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+<section id="moshi" hidden></section>
 <section id="done" hidden>
  <svg id="hana" viewBox="0 0 300 300"><path id="hp" pathLength="1"/></svg><div id="face" hidden></div>
  <h1 id="fh"></h1><p id="res"></p><p id="wr" hidden></p>
@@ -145,7 +156,7 @@ const seg=(id,on,f)=>$(id).replaceChildren(...[1,2,3].map(v=>{const b=document.c
 const fresh10=()=>{const n=Object.values(C).filter(c=>c.f===today()).length;return D.filter(d=>d[7]===grade&&!C[d[0]]).slice(0,Math.max(0,NEW+extra-n))};
 const pts=()=>Object.values(C).reduce((a,c)=>a+c.o,0);
 const lev=p=>LV.filter(x=>p>=x).length-1;
-const view=v=>{for(const s of['home','play','done','list','exam'])$(s).hidden=s!==v;scrollTo(0,0)};
+const view=v=>{for(const s of['home','play','done','list','exam','moshi'])$(s).hidden=s!==v;scrollTo(0,0)};
 /* フデマル */
 const pet=l=>{const K='#17303d',W='#fffdf6',S='#dcebf0',eye='<ellipse cx="122" cy="178" rx="8" ry="11" fill="'+K+'"/><ellipse cx="178" cy="178" rx="8" ry="11" fill="'+K+'"/><circle cx="125" cy="174" r="3" fill="#fff"/><circle cx="181" cy="174" r="3" fill="#fff"/>';
 if(!l)return`<svg viewBox="0 0 300 300" role="img" aria-label="フデマルのたまご"><ellipse cx="150" cy="272" rx="80" ry="12" fill="#0003"/><g class="b"><path d="M150 70C205 70 232 150 232 192A82 80 0 0 1 68 192C68 150 95 70 150 70Z" fill="${W}"/><path d="M205 105C225 135 232 170 232 192A82 80 0 0 1 100 257C190 262 222 190 205 105Z" fill="${S}"/><path d="M100 135q18-18 30 0t-6 26-32-2 8-24ZM175 195q20-10 28 8t-14 24-26-10 12-22ZM112 215q9-7 14 2t-8 12-12-5 6-9Z" fill="${K}"/></g></svg>`;
@@ -255,8 +266,69 @@ function det(d){const c=C[d[0]],e=$('det');e.innerHTML='<svg class="masu" viewBo
  if(c){const m=document.createElement('p'),b=document.createElement('button'),n=c.l!==today();m.style.fontWeight=900;m.textContent=c.s>=2?'おぼえた！':c.s?(n?'あと1回 書けたら「おぼえた」！':'明日から あと1回 書けたら「おぼえた」！'):n?'ちがう日に あと2回 書けたら「おぼえた」':'明日から ちがう日に 2回 書けたら「おぼえた」';b.className='go';b.style.marginTop='10px';b.textContent=n?'テストする':'れんしゅうする';b.onclick=()=>run([d],'list');e.append(m,b)}
  else{const b=document.createElement('button');b.className='go';b.style.marginTop='10px';b.textContent='この字を べんきょうする';b.onclick=()=>run([d],'list');e.append(b)}
  e.hidden=false;draw(e.firstChild,d[5]);e.scrollIntoView({block:'nearest'})}
+/* もぎテスト：漢検8級と同じ 8つの大問・100問・150点・40分。紙に書いて、あとで答え合わせ */
+const BANK={"ant":[["生まれる","[死]ぬ"],["勝つ","[負]ける"],["軽いかばん","[重]いかばん"],["寒い日","[暑]い日"],["長いひも","[短]いひも"],["ねだんが高い","ねだんが[安]い"],["明るい道","[暗]い道"],["しあいが終わる","しあいが[始]まる"],["あさい川","[深]い川"],["後ろに下がる","前に[進]む"],["登校","[下]校"],["全体","[部分]"],["おそい車","[速]い車"],["店で買う","店で[売]る"],["新しい本","[古]い本"],["人が多い","人が[少]ない"],["風が強い","風が[弱]い"],["近い町","[遠]い町"],["あまい","[苦]い"],["早くねる","早く[起]きる"],["太い線","[細]い線"],["内がわ","[外]がわ"],["朝日","[夕]日"],["よい行い","[悪]い行い"],["手紙を送る","手紙を[受]け取る"],["車が止まる","車が[動]く"],["今の話","[昔]の話"],["和食","[洋]食"],["父親","[母]親"],["紙のうら","紙の[表]"],["ふくをぬぐ","ふくを[着]る"]],"rad":[["氵 さんずい",[["海で","およ","泳","ぐ"],["船が","みなと","港","に入る"],["","みずうみ","湖","の水"],["お","ゆ","湯","をわかす"],["火を","け","消","す"],["","あぶら","油","であげる"],["","ふか","深","いあな"],["川が","なが","流","れる"],["水を","そそ","注","ぐ"],["高い","なみ","波",""]]],["亻 にんべん",[["町に","す","住","む"],["はさみを","つか","使","う"],["","ほか","他","の人に聞く"],["父の","か","代","わりに行く"],["生きもの","がかり","係",""],["ケーキを","つく","作","る"]]],["辶 しんにょう",[["本を","かえ","返","す"],["前に","すす","進","む"],["手紙を","おく","送","る"],["ねこを","お","追","いかける"],["つくえを","はこ","運","ぶ"],["外で","あそ","遊","ぶ"],["","はや","速","い車"],["","とお","遠","い国"]]],["木 きへん",[["家の","はしら","柱",""],["うすい","いた","板",""],["長い","はし","橋",""],["花を","う","植","える"],["いすの","よこ","横",""],["草の","ね","根",""]]],["扌 てへん",[["ごみを","ひろ","拾","う"],["石を","な","投","げる"],["ボールを","う","打","つ"],["かさを","も","持","つ"],["","ゆび","指","でさわる"]]],["言 ごんべん",[["虫を","しら","調","べる"],["","し","詩","を読む"],["友だちに","はな","話","す"],["日","き","記","を書く"]]],["糸 いとへん",[["","みどり","緑","のペン"],["一日が","お","終","わる"],["高","きゅう","級","な時計"],["","れん","練","習をする"],["","ほそ","細","いひも"],["","かみ","紙","をおる"]]],["艹 くさかんむり",[["木の","は","葉","がちる"],["","くすり","薬","をのむ"],["","にが","苦","いコーヒー"],["さいふを","お","落","とす"],["","に","荷","物をもつ"],["お","ちゃ","茶","をのむ"]]],["宀 うかんむり",[["きまりを","さだ","定","める"],["お","みや","宮","まいり"],["海の近くの","やど","宿",""],["お","きゃく","客","さん"],["","やす","安","いくつ"],["木の","み","実",""],["やくそくを","まも","守","る"]]],["心 こころ",[["天気が","わる","悪","い"],["","いき","息","をすう"],["","かな","悲","しい話"],["","いそ","急","いで帰る"],["さむさを","かん","感","じる"],["","い","意","見を言う"]]],["日 ひへん",[["","くら","暗","い夜道"],["楽しい","とき","時",""],["空が","は","晴","れる"],["","あか","明","るいへや"],["","しょう","昭","和のころ"]]]],"hom":[["かい",["二[階]に上がる","世[界]の国","[開]店の時間","北[海]道"]],["かん",["図書[館]","[漢]字","[感]想を書く","時[間]"]],["き",["日[記]を書く","新学[期]","[帰]国する"]],["きゅう",["虫の研[究]","高[級]な車","地[球]","[急]行電車"]],["し",["[指]名する","[詩]を読む","開[始]の合図","[歯]科に行く"]],["しょう",["[商]店に行く","文[章]を書く","[勝]負する","[消]火"]],["しん",["[身]長をはかる","[深]夜の道","列車の[進]行","[新]聞を読む"]],["そう",["友だちに[相]談する","感[想]を話す","[送]金する"]],["たい",["反[対]の意見","[太]陽","[体]育"]],["ちょう",["手[帳]に書く","[調]理をする","校[長]先生"]],["とう",["[登]校する","半[島]の町","[投]手","[東]西南北"]],["どう",["[動]物園","[童]話を読む","[道]路をわたる","[同]時に話す"]],["ゆう",["[有]名な人","[遊]園地","[友]人と会う"]],["よう",["[洋]服を買う","太[陽]がのぼる","[羊]毛のセーター","[様]子を見る"]],["いん",["病[院]に行く","全[員]集まる","[飲]食店"]],["おう",["町の中[央]","[横]転する","[王]子さま"]],["い",["[医]者になる","言葉の[意]味","[委]員になる"]],["けん",["[研]究する","[県]道を通る","工場を[見]学する"]],["こう",["空[港]に着く","[幸]福な人","学校の方[向]","[公]園"]],["しゅう",["練[習]する","[集]金に来る","[終]点でおりる","九[州]に行く"]],["じゅう",["[住]所を書く","体[重]をはかる"]],["びょう",["[病]気がなおる","十[秒]数える"]]],"oku":[["かさを","モツ","持つ",""],["駅まで","イソグ","急ぐ",""],["","ミジカイ","短い","ひも"],["","オモイ","重い","石"],["","カルイ","軽い","箱"],["","クライ","暗い","夜道"],["ピアノを","ナラウ","習う",""],["水を","ソソグ","注ぐ",""],["ごみを","ヒロウ","拾う",""],["友だちを","タスケル","助ける",""],["虫を","シラベル","調べる",""],["本を","カエス","返す",""],["","カナシイ","悲しい","話"],["","ウツクシイ","美しい","花"],["","シアワセ","幸せ","な家族"],["","ヒトシイ","等しい","長さ"],["山に","ノボル","登る",""],["石が","コロガル","転がる",""],["いすを","ハコブ","運ぶ",""],["川が","ナガレル","流れる",""],["花を","ウエル","植える",""],["朝早く","オキル","起きる",""],["本だなを","トトノエル","整える",""],["人が","アツマル","集まる",""],["歌が","ハジマル","始まる",""],["さいふを","オトス","落とす",""],["鳥を","ハナス","放す",""],["きまりを","サダメル","定める",""],["","タイラ","平ら","な道"],["","フカイ","深い","海"],["","アタタカイ","温かい","お茶"],["ひなが","ソダツ","育つ",""],["","マッタク","全く","知らない"],["しあいに","マケル","負ける",""],["道が","マガル","曲がる",""],["むねが","クルシイ","苦しい",""]],"two":[["動","","物園","どう","石が","く","うご"],["終","","点でおりる","しゅう","一日が","わる","お"],["着","","地する","ちゃく","駅に","く","つ"],["旅","","行に出かける","りょ","船の","に出る","たび"],["運","","動会","うん","荷物を","ぶ","はこ"],["植","","物を育てる","しょく","木を","える","う"],["開","","会式","かい","まどを","ける","あ"],["始","","業式","し","歌い","める","はじ"],["根","大","を切る","こん","草の","をほる","ね"],["湖","","水で泳ぐ","こ","大きな","のボート","みずうみ"],["深","","夜になる","しん","","い海","ふか"],["暑","","中見まい","しょ","","い夏","あつ"],["登","","校する","とう","山に","る","のぼ"],["命","人","を助ける","めい","","を大切にする","いのち"],["泳","水","大会","えい","海で","ぐ","およ"],["勝","","負する","しょう","しあいに","つ","か"],["品","作","を見る","ひん","","物をならべる","しな"],["飲","","食店","いん","お茶を","む","の"],["温","気","が上がる","おん","","かいお茶","あたた"],["橋","鉄","をわたる","きょう","長い","を作る","はし"],["速","高","道路","そく","","い車","はや"],["悪","","人","あく","","いゆめ","わる"],["美","","人","び","","しい花","うつく"],["平","","和な国","へい","","らな道","たい"],["曲","すきな","を歌う","きょく","道が","がる","ま"],["定","予","を話す","てい","きまりを","める","さだ"],["住","","所を書く","じゅう","町に","む","す"],["島","半","に行く","とう","南の","でくらす","しま"]]};
+const SEC=[['読み','――の漢字の読みを ひらがなで書こう。',1,30],['何画目','赤いところは 何画目？ 数字で書こう。',1,10],['反対のことば','反対の意味になるように、□に入る漢字を書こう。',2,5],['同じ部首','同じ部首の漢字を □に書こう。',2,10],['同じ読み','同じ読みの ちがう漢字を □に書こう。',2,10],['送りがな','カタカナを 漢字と送りがなで書こう。',2,5],['音と訓','同じ漢字の ちがう読みを ひらがなで書こう。',1,10],['書き取り','ひらがなを 漢字で書こう。',2,20]];
+const MK=KEY+'-moshi',FULL=2400;
+let mo=null,mhist=[];try{const o=JSON.parse(localStorage.getItem(MK))||{};mo=o.now||null;mhist=o.hist||[]}catch(e){}
+const mkeep=()=>{try{localStorage.setItem(MK,JSON.stringify({now:mo,hist:mhist.slice(-20)}))}catch(e){}};
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e},btn=(t,c,f)=>{const b=el('button',c,t);b.onclick=f;return b};
+/* 問題は [種類, 前, 出すもの, 後, 答え, ふりがな, 組, 覚える字] の形でためておく */
+function make(only){const used=new Set(),kj=t=>[...t].filter(c=>c>='\u4e00'&&c<='\u9fff'),free=t=>kj(t).every(c=>!used.has(c)),take=t=>kj(t).forEach(c=>used.add(c)),R=[...Array(8)].map(()=>[]),pick=(a,n,f)=>{const o=[];for(const x of shuf([...a])){if(o.length===n)break;const y=f(x);if(y)o.push(y)}return o};
+ const br=t=>{const m=t.match(/(.*)\[(.+)\](.*)/);return[m[1],m[2],m[3]]},want=k=>only==null||only===k;
+ if(want(2))R[2]=pick(BANK.ant,5,([a,b])=>{const[p,x,q]=br(b);if(!free(x))return;take(x);return['b',p,'',q,x,'',a,x]});
+ if(want(3))R[3]=pick(BANK.rad,5,([n,l])=>{const o=pick(l,2,([p,y,x,q])=>{if(!free(x))return;take(x);return['b',p,'',q,x,y,n,x]});return o.length===2&&o}).flat();
+ if(want(4))R[4]=pick(BANK.hom,5,([y,l])=>{const c=l.map(br).filter(x=>free(x[1]));if(c.length<2)return;return shuf(c).slice(0,2).map(([p,x,q])=>{take(x);return['b',p,'',q,x,'','「'+y+'」と読む漢字',x]})}).flat();
+ if(want(5))R[5]=pick(BANK.oku,5,([p,k,x,q])=>{if(!free(x))return;take(x);return['u',p,k,q,x,'','',kj(x).join('')]});
+ if(want(7)){const w=(g,n)=>pick(D.filter(d=>d[7]===g),n,d=>{if(!free(d[3]))return;take(d[3]);return['b',d[1],'',d[4],d[3],d[2],'',d[0]]});R[7]=shuf([...w(3,15),...w(2,4),...w(1,1)])}
+ if(want(6))R[6]=pick(BANK.two,5,t=>{const k=t[0];if(!free(k))return;take(k);return[['u',t[1],k,t[2],t[3],'','「'+k+'」の読み',''],['u',t[4],k,t[5],t[6],'','「'+k+'」の読み','']]}).flat();
+ if(want(0)){const w=(g,n)=>pick(D.filter(d=>d[7]===g),n,d=>{if(!free(d[3]))return;take(d[3]);return['u',d[1],d[3],d[4],d[2],'','','']});R[0]=shuf([...w(3,24),...w(2,6)])}
+ if(want(1))R[1]=pick(D.filter(d=>d[7]>1&&d[5].length>6),10,d=>['s',d[0],1+Math.floor(Math.random()*d[5].length),'','','','','']).map(q=>(q[4]=q[2]+'画目',q));
+ return R}
+function mstart(only){mo={only,R:make(only),s:only??0,ph:'t',sec:0,m:{},d:today()};mkeep();mshow()}
+const mlist=()=>mo.only==null?[0,1,2,3,4,5,6,7]:[mo.only],qid=(s,j)=>s+'-'+j;
+function mq(q,open){const p=el('div','mq'),t=el('span','mt');
+ if(q[0]==='s'){const d=D.find(x=>x[0]===q[1]),v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 109 109');v.setAttribute('class','masu ms');v.innerHTML=GR+d[5].map((x,i)=>`<path${i===q[2]-1?' class="hot"':''} d="${x}"/>`).join('');t.append(v);if(open)t.append(el('b','ma',q[4]));p.append(t);return p}
+ if(q[0]==='u'){t.append(q[1],el('u','',q[2]),q[3]);if(open)t.append(el('b','ma','　'+q[4]))}
+ else{const b=el('span','mb');if(q[5])b.append(el('small','',q[5]));b.append(el('b',open?'ma':'',open?q[4]:'□'.repeat([...q[4]].length)));t.append(q[1],b,q[3])}
+ p.append(t);return p}
+const mtime=()=>{const r=FULL-mo.sec,a=Math.abs(r);return(r<0?'＋':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
+function mshow(){const X=$('moshi');X.replaceChildren();if(!mo)return mhome();const S=mlist(),at=S.indexOf(mo.s),s=mo.s,open=mo.ph==='m',[nm,how,pt]=SEC[s],qs=mo.R[s];
+ if(mo.ph==='r')return mresult();
+ const tm=el('b','',mo.only==null&&!open?mtime():'');tm.id='mclock';X.append(el('div','top',btn('やめる','',()=>{mkeep();mo.only==null?mhome():(mo=null,mkeep(),mhome())}),el('span','sp'),tm));
+ X.append(el('h2','',`${open?'答え合わせ ':''}大問${s+1}　${nm}`),el('p','',open?'紙の答えと くらべて、○か✕を おしてね。とめ・はねも よく見よう。':how));
+ if(open)X.append(btn('この大問を ぜんぶ○にする','lite',()=>{qs.forEach((_,j)=>mo.m[qid(s,j)]=1);mkeep();mshow()}));
+ const L=el('div','ml');let g=null;qs.forEach((q,j)=>{let head;if(s===2)head=el('p','mg',q[6]+'　⇔');else if(q[6]&&q[6]!==g){g=q[6];head=el('p','mg',g)}
+  const row=el('div','mr'+(s===1?' mk':''),el('span','no',String(j+1)),mq(q,open));if(head)L.append(head);
+  if(open){const id=qid(s,j),b=[1,0].map(v=>{const e=btn(v?'○':'✕',v?'y':'n',()=>{mo.m[id]=v;mkeep();b.forEach((x,i)=>x.setAttribute('aria-pressed',mo.m[id]===(i?0:1)));foot()});e.setAttribute('aria-label',`${j+1}番 ${v?'まる':'ばつ'}`);e.setAttribute('aria-pressed',mo.m[id]===v);return e});row.append(...b)}
+  L.append(row)});X.append(L);
+ const F=el('div','push');X.append(F);function foot(){F.replaceChildren();const left=S.reduce((a,k)=>a+mo.R[k].filter((_,j)=>mo.m[qid(k,j)]==null).length,0),last=at===S.length-1,go=k=>()=>{mo.s=S[k];mkeep();mshow()},r=el('div','row');
+  if(at>0)r.append(btn('まえへ','lite',go(at-1)));
+  if(!last)r.append(btn('つぎの大問へ','go',go(at+1)));
+  else if(!open)r.append(btn('答え合わせへ','go',()=>{if(F.dataset.ok||mo.only!=null){mo.ph='m';mo.s=S[0];mkeep();mshow()}else{F.dataset.ok=1;F.prepend(el('p','','答え合わせを はじめると、テストには もどれないよ。よければ もう一度おしてね。'))}}));
+  else{const b=btn(left?`まだ ${left}問 のこっているよ`:'点数を見る','go',()=>{if(left){const k=S.find(k=>mo.R[k].some((_,j)=>mo.m[qid(k,j)]==null));mo.s=k;mshow();return}mdone()});r.append(b)}
+  F.append(r)}foot();view('moshi')}
+const mscore=k=>mo.R[k].filter((_,j)=>mo.m[qid(k,j)]===1).length;
+function mdone(){mo.ph='r';if(mo.only==null)mhist.push({d:mo.d,p:SEC.reduce((a,x,k)=>a+mscore(k)*x[2],0),t:mo.sec});
+ /* まちがえた字は、もうきろくがあれば「にがて」にもどす */
+ const t=today();for(const k of mwrong())if(C[k])C[k]={...C[k],x:C[k].x+1,s:0,b:0,p:0,l:t,d:t+1,t:Date.now()};save();mkeep();mshow()}
+const mwrong=()=>[...new Set(mlist().flatMap(k=>mo.R[k].flatMap((q,j)=>mo.m[qid(k,j)]===0?[...q[7]]:[])))].filter(c=>D.some(d=>d[0]===c));
+function mresult(){const X=$('moshi'),S=mlist(),full=mo.only==null,p=S.reduce((a,k)=>a+mscore(k)*SEC[k][2],0),max=S.reduce((a,k)=>a+mo.R[k].length*SEC[k][2],0),w=mwrong(),ok=p>=max*.8;
+ X.append(el('h1','',full?'もぎテストの けっか':SEC[S[0]][0]+'の けっか'),el('p','big',el('b','',String(p)),` / ${max}点`),el('p','',ok?(full?'合格の目安（120点）に とどいたよ！':'8割 とれたよ！'):(full?`合格の目安（120点）まで あと ${120-p}点`:`8割まで あと ${Math.ceil(max*.8)-p}点`)));
+ if(full){X.append(el('p','',`かかった時間　${Math.floor(mo.sec/60)}分${mo.sec>FULL?'（40分を こえたよ）':''}`));const G=el('div','bars');S.forEach(k=>{const n=mscore(k)*SEC[k][2],m=mo.R[k].length*SEC[k][2],i=el('i');i.style.width=n/m*100+'%';G.append(el('span','',SEC[k][0]),el('div','bar',i),el('b','',`${n}/${m}`))});X.append(G)}
+ const end=f=>()=>{mo=null;mkeep();f()};
+ if(w.length)X.append(el('p','',`まちがえた字：${w.join('')}`),btn('まちがえた字を れんしゅう','go',end(()=>run(D.filter(d=>w.includes(d[0])),'list'))));
+ const one=mo.only;if(!full)X.append(btn('ちがう問題で もう一回','lite',()=>mstart(one)));
+ X.append(btn('おわる','lite',end(mhome)));view('moshi')}
+function mhome(){const X=$('moshi');X.replaceChildren(el('div','top',btn('もどる','',()=>home())),el('h1','','もぎテスト'),el('p','','漢検8級と同じ 100問・150点・40分。紙とえんぴつを用意して、大問の番号と 問題の番号を書いてから 答えを書こう。'));
+ if(mo&&mo.only==null)X.append(btn(mo.ph==='t'?`つづきから（のこり ${mtime()}）`:mo.ph==='m'?'答え合わせの つづき':'けっかを見る','go',()=>mshow()));
+ let sure=false;const n=btn('はじめる（40分）',mo&&mo.only==null?'lite':'go',()=>{if(mo&&mo.only==null&&!sure){sure=true;n.textContent='つづきは消えるよ。もう一度おすと はじまる';return}mstart(null)});X.append(n);
+ const mx=mhist.slice(-5).reverse();if(mx.length){const G=el('div','bars');mx.forEach(h=>{const d=new Date(h.d*864e5),i=el('i');i.style.width=h.p/1.5+'%';G.append(el('span','',`${d.getUTCMonth()+1}月${d.getUTCDate()}日`),el('div','bar goal',i),el('b','',h.p+'点'))});X.append(el('h2','','これまでの点数'),G,el('p','foot','白い線が 合格の目安（120点）'))}
+ X.append(el('h2','','大問だけ れんしゅう'));const g=el('div','mgrid');SEC.forEach((x,k)=>g.append(btn(`${k+1} ${x[0]}`,'lite',()=>{if(mo&&mo.only==null){if(!g.dataset.w){g.dataset.w=1;g.before(el('p','','とちゅうの もぎテストが 消えるよ。よければ もう一度おしてね。'));return}}mstart(k)})));X.append(g,el('p','foot','問題は このアプリのために作ったもので、本物の過去問ではありません。大問の形と点数は 2026年度の問題を参考にしています。'));view('moshi')}
+setInterval(()=>{if(mo&&mo.ph==='t'&&mo.only==null&&!document.hidden&&!$('moshi').hidden&&$('mclock')){mo.sec++;$('mclock').textContent=mtime();if(mo.sec===FULL)$('mclock').after(el('p','','40分たったよ。答え合わせへ 進もう'));if(mo.sec%5===0)mkeep()}},1000);
+$('tomoshi').onclick=mhome;
 $('rec').onclick=list;$('back').onclick=home;
-$('rs').onclick=()=>{if($('rs').textContent.startsWith('本当')){R=Date.now();C={};extra=0;save();list()}else $('rs').textContent='本当にけす？ もう一度おすと けします'};
+$('rs').onclick=()=>{if($('rs').textContent.startsWith('本当')){mo=null;mhist=[];mkeep();R=Date.now();C={};extra=0;save();list()}else $('rs').textContent='本当にけす？ もう一度おすと けします'};
 {let s='';for(let a=0;a<=900;a+=8){const r=8+a*.075;s+=(a?'L':'M')+(150+r*Math.cos(a/57.3)).toFixed(1)+' '+(150+r*Math.sin(a/57.3)).toFixed(1)}for(let a=180;a<=548;a+=4){const r=100+22*Math.abs(Math.sin((a-180)/57.3*4));s+='L'+(150+r*Math.cos(a/57.3)).toFixed(1)+' '+(150+r*Math.sin(a/57.3)).toFixed(1)}$('hp').setAttribute('d',s)}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 fetch('kanji.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;home()}).catch(()=>{$('say').textContent='よみこめませんでした。ページを開きなおしてください。'});
